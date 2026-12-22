@@ -1,5 +1,5 @@
-from pathlib import Path
-
+from demo.chunker import chunker
+from demo.document_loader import loader
 from demo.settings import settings
 from demo.vector_store import vectorStore
 from langchain_core.output_parsers import StrOutputParser
@@ -8,25 +8,14 @@ from langchain_openai import ChatOpenAI
 
 
 def main() -> None:
-    query_text = "What is the function of Backlight function of the remote?"
-    results = vectorStore.query(query_text, top_k=settings.top_k)
-
-    context_parts = []
-    sources = []
-    for index, result in enumerate(results, start=1):
-        source = result.metadata.get("source", "Unknown source")
-        source_name = Path(source).name
-        page = result.metadata.get("page")
-        page_label = (
-            f", page {page + 1}"
-            if isinstance(page, int) and not isinstance(page, bool)
-            else ""
-        )
-        citation = f"[{index}]"
-        context_parts.append(
-            f"{citation} Source: {source_name}{page_label}\n{result.page_content}"
-        )
-        sources.append(f"{citation} {source_name}{page_label}")
+    if not vectorStore.documents:
+        loaded_documents = loader.load_documents()
+        print(f"Loaded {len(loaded_documents)} documents.")
+        chunked_documents = chunker.chunk_documents(loaded_documents)
+        print(f"Chunked into {len(chunked_documents)} chunks.")
+        vectorStore.add_documents(chunked_documents)
+    else:
+        print(f"Loaded {len(vectorStore.documents)} existing chunks from ChromaDB.")
 
     client = ChatOpenAI(
         model=settings.chat_model_name,
@@ -35,31 +24,34 @@ def main() -> None:
         api_key=settings.groq_api_key,
         max_tokens=settings.max_tokens,
     )
+    prompt = ChatPromptTemplate.from_messages([
+        (
+            "system",
+            "Answer using only the context below. If the context does not answer the question, say so.\n\n{context}",
+        ),
+        ("human", "{question}"),
+    ])
+    chain = prompt | client | StrOutputParser()
 
-    prompt_with_context = ChatPromptTemplate.from_messages(
-        [
-            (
-                "system",
-                "Answer the user's question using only the retrieved context. "
-                "Cite supporting context inline using its bracketed source number "
-                "(for example, [1]). If the context does not answer the question, "
-                "say so.\n\n{context}",
-            ),
-            ("human", "{question}"),
-        ]
-    )
+    queries = [
+        #"certification_expire_certification",
+        #"How can I wipe out a learner's finished work and take away their diploma?",
+        #"How do I filter courses using custom_field_value when the value is a date?",
+        # 1. Exact random group key (p. 36-37) — zero semantic meaning
+        "Which group has the key 8t4F20p98?",
+        #"What are the dropdown_values for custom_field_2?"
+    ]
 
-    chain = prompt_with_context | client | StrOutputParser()
-    answer = chain.invoke(
-        {
-            "context": "\n\n".join(context_parts),
-            "question": query_text,
-        }
-    )
-
-    print(f"Question: {query_text}\n\n{answer}")
-    if sources:
-        print("\nSources:\n" + "\n".join(sources))
+    for query in queries:
+        print(f"\n=== QUERY: {query} ===")
+        for name, results in [
+            ("VECTOR", vectorStore.query_vector(query, top_k=settings.top_k)),
+            ("BM25  ", vectorStore.query_bm25(query, top_k=settings.top_k)),
+            ("HYBRID", vectorStore.query_hybrid(query, top_k=settings.top_k)),
+        ]:
+            context = "\n\n".join(doc.page_content for doc in results)
+            answer = chain.invoke({"context": context, "question": query})
+            print(f"\n[{name}]\n{answer}")
 
 
 if __name__ == "__main__":
