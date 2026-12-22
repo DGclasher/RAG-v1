@@ -1,0 +1,29 @@
+[project]
+name = "demo"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Akash Dey", email = "99585944+Ne0sky@users.noreply.github.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "chromadb>=1.5.9",
+    "langchain>=1.7.0",
+    "langchain-chroma>=1.2.0",
+    "langchain-community>=0.4.2",
+    "langchain-openai>=1.8.10",
+    "langchain-text-splitters>=1.2.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "pymupdf>=2.2",
+    "python-dotenv>=1.2.4",
+    "rank-bm25>=0.2.2",
+]
+
+[project.scripts]
+demo = "demo:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
