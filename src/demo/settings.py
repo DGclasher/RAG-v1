@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     chunk_overlap: int = 200
     groq_api_key: str
     openrouter_api_key: str
+    supabase_pgvector_connection_string: str
     
     
     model_config = SettingsConfigDict(

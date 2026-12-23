@@ -11,7 +11,7 @@ class Embeddings:
             check_embedding_ctx_length=False,
         )
 
-    # def embed(self, texts: list[str]) -> list[list[float]]:
+    # def embed_documents(self, texts: list[str]) -> list[list[float]]:
     #     return self.client.embed_documents(texts)
 
     # def embed_query(self, text: str) -> list[float]:
