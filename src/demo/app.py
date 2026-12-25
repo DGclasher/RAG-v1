@@ -9,14 +9,14 @@ from demo.pgvector_store import pgVectorStoreInstance
 
 
 def main() -> None:
-    # if not pgVectorStoreInstance.documents:
-    #     loaded_documents = loader.load_documents()
-    #     print(f"Loaded {len(loaded_documents)} documents.")
-    #     chunked_documents = chunker.chunk_documents(loaded_documents)
-    #     print(f"Chunked into {len(chunked_documents)} chunks.")
-    #     pgVectorStoreInstance.add_documents(chunked_documents)
-    # else:
-    #     print(f"Loaded {len(pgVectorStoreInstance.vector_store.documents)} existing chunks from ChromaDB.")
+    if not pgVectorStoreInstance.documents:
+        loaded_documents = loader.load_documents()
+        print(f"Loaded {len(loaded_documents)} documents.")
+        chunked_documents = chunker.chunk_documents(loaded_documents)
+        print(f"Chunked into {len(chunked_documents)} chunks.")
+        pgVectorStoreInstance.add_documents(chunked_documents)
+    else:
+        print(f"Loaded {len(pgVectorStoreInstance.vector_store.documents)} existing chunks from ChromaDB.")
 
     client = ChatOpenAI(
         model=settings.chat_model_name,
